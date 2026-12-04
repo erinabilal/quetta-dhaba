@@ -205,7 +205,7 @@ create index idx_orderitem_item      on order_item       (item_id);
 
 -- ===== Extra tables, view and function used by the security tests =====
 
--- W3: login table with unsalted MD5 hashes (for the password cracking lab)
+-- W3: login table with unsalted MD5 hashes (for the password cracking demo)
 create table app_user (
     user_id      int          generated always as identity primary key,
     username     varchar(50)  not null unique,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Before/after security tests for the LOCAL lab only.
+# Before/after security tests for the LOCAL project only.
 #
 #   export ANON_KEY=<anon key from `npx supabase status`>
 #   export API=http://127.0.0.1:54321      # later: your nginx https address

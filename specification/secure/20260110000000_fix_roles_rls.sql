@@ -102,13 +102,13 @@ alter table public.employee
 alter table public.customer
     add column if not exists phone_hash text;
 
--- lab-only HMAC key placeholder. Real deployments put the key in the signing service.
+-- project-only HMAC key placeholder. Real deployments put the key in the signing service.
 -- Unique lookups use phone_hash; plaintext phone stays manager/cashier-only via RLS until encrypted.
 update public.customer
    set phone_hash = encode(
          extensions.hmac(
            convert_to(phone_number, 'utf8'),
-           convert_to('lab-phone-hmac-key-change-me', 'utf8'),
+           convert_to('project-phone-hmac-key-change-me', 'utf8'),
            'sha256'
          ),
          'hex'
@@ -133,7 +133,7 @@ begin
     new.phone_hash := encode(
       extensions.hmac(
         convert_to(new.phone_number, 'utf8'),
-        convert_to('lab-phone-hmac-key-change-me', 'utf8'),
+        convert_to('project-phone-hmac-key-change-me', 'utf8'),
         'sha256'
       ),
       'hex'
@@ -262,7 +262,7 @@ grant select, insert on public.payment to authenticated;
 grant select on public.daily_report to authenticated;
 grant select on public.user_profile to authenticated;
 
--- app_user stays for the cracking lab only: no API access
+-- app_user stays for the cracking demo only: no API access
 revoke all on table public.app_user from anon, authenticated, public;
 
 revoke execute on function public.apply_discount(int, numeric) from anon, authenticated, public;

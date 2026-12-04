@@ -23,11 +23,11 @@ Keep the **insecure** project untouched. Create a **new** project, e.g. `quetta-
 4. Run files 3, 4, 5, then 6 the same way.
 5. If step 6 errors on `auth.users` / `auth.identities` (schema differs by plan/version):
    - Authentication → Users → Add user (email) for:
-     - `manager@quetta.lab`
-     - `cashier@quetta.lab`
-     - `waiter@quetta.lab`
-     - `kitchen@quetta.lab`
-     - password: `quettadhabaforever67` (lab only)
+     - `manager@quetta.app`
+     - `cashier@quetta.app`
+     - `waiter@quetta.app`
+     - `kitchen@quetta.app`
+     - password: `quettadhabaforever67` (project only)
    - Then run only the `user_profile` inserts from `seed_secure.sql`, using each user’s UUID from the Auth screen mapped to employee_ids `1`, `7`, `4`, `2`.
 
 ## Quick checks
@@ -38,7 +38,7 @@ Anonymous (should fail / return empty):
 -- in SQL editor this bypasses RLS; use the API or frontend with the anon key instead
 ```
 
-With the anon key via curl / Attack Lab, salary and phones must be blocked.
+With the anon key via curl / Attack Demo, salary and phones must be blocked.
 
 Logged in as manager (frontend or Auth):
 
@@ -47,14 +47,14 @@ select verify_audit_chain();  -- null means intact
 select * from employee_compensation;  -- works for manager only
 ```
 
-## Lab logins (from seed_secure)
+## Project logins (from seed_secure)
 
 | Email | Role | Employee |
 |-------|------|----------|
-| manager@quetta.lab | manager | 1 Ghulam Mustafa |
-| cashier@quetta.lab | cashier | 7 Waseem Akram |
-| waiter@quetta.lab | waiter | 4 Salman Khan |
-| kitchen@quetta.lab | kitchen | 2 Tariq Mehmood |
+| manager@quetta.app | manager | 1 Ghulam Mustafa |
+| cashier@quetta.app | cashier | 7 Waseem Akram |
+| waiter@quetta.app | waiter | 4 Salman Khan |
+| kitchen@quetta.app | kitchen | 2 Tariq Mehmood |
 
 Password for all: `quettadhabaforever67` (dummy / course only).
 
@@ -71,4 +71,4 @@ Most anonymous lines should flip to **BLOCKED**.
 
 ## What stays out of these SQL files
 
-TLS/CA, nginx rate limits, timed encrypted backups, and the external AES key service stay in the **local lab** (proposal scope). Columns like `phone_enc` / report `signature` are ready for that work.
+TLS/CA, nginx rate limits, timed encrypted backups, and the external AES key service stay in the **local environment** (proposal scope). Columns like `phone_enc` / report `signature` are ready for that work.

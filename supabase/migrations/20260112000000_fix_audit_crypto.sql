@@ -253,8 +253,8 @@ create table if not exists public.cert_register (
     revoked_at  timestamptz
 );
 
--- password cracking lab (dummy only). Real logins use Supabase Auth (bcrypt).
-create table if not exists public.lab_password_demo (
+-- password cracking demo (dummy only). Real logins use Supabase Auth (bcrypt).
+create table if not exists public.password_hash_demo (
     username     varchar(50) primary key,
     md5_hash     char(32)    not null,
     bcrypt_hash  text        not null
@@ -263,18 +263,18 @@ create table if not exists public.lab_password_demo (
 alter table public.backup_manifest enable row level security;
 alter table public.key_registry enable row level security;
 alter table public.cert_register enable row level security;
-alter table public.lab_password_demo enable row level security;
+alter table public.password_hash_demo enable row level security;
 
 revoke all on table
-  public.backup_manifest, public.key_registry, public.cert_register, public.lab_password_demo
+  public.backup_manifest, public.key_registry, public.cert_register, public.password_hash_demo
 from anon, authenticated, public;
 
 grant select on table
   public.backup_manifest, public.key_registry, public.cert_register
 to authenticated;
 
--- cracking lab: no anon/authenticated API access (use SQL editor / local only)
-revoke all on table public.lab_password_demo from anon, authenticated, public;
+-- cracking demo: no anon/authenticated API access (use SQL editor / local only)
+revoke all on table public.password_hash_demo from anon, authenticated, public;
 
 create policy backup_manager_select on public.backup_manifest
   for select to authenticated using (public.current_app_role() = 'manager');

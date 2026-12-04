@@ -150,7 +150,7 @@ update restaurant_table rt
           where o.table_id = rt.table_id
             and o.status not in ('Completed','Cancelled'));
 
--- ===== Lab accounts, payments and reports (dummy, deliberately weak) =====
+-- ===== Demo accounts, payments and reports (dummy, deliberately weak) =====
 -- Dummy accounts and deliberately weak dummy passwords. Not real credentials.
 
 insert into app_user (username, role, password_md5, employee_id) values

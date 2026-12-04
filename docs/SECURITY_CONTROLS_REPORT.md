@@ -1,10 +1,10 @@
-# Quetta Darbar Lab — Vulnerability & Controls Report
+# Quetta Darbar — Vulnerability & Controls Report
 
 **System:** Quetta Darbar Cafe Management Suite (Supabase Postgres + auto REST API)  
 **Context:** Information Security semester project — Module 1 technical implementation  
 **Baseline:** deliberately insecure schema (`20260101000000_baseline_schema.sql`)  
 **Hardened:** stacked migrations `fix_roles_rls` → `fix_integrity` → `fix_audit_crypto`  
-**Ethics:** All attacks use dummy data on lab projects only. The live customer production system is out of scope and is never tested.
+**Ethics:** All attacks use dummy data on project databases only. The live customer production system is out of scope and is never tested.
 
 This document maps each baseline weakness to: (1) what an attacker could do, (2) what we changed, (3) which proposal security property / principle it implements, and (4) how to demonstrate before/after.
 
@@ -28,13 +28,13 @@ The insecure database is not “broken by accident.” Weaknesses were introduce
 
 ### 2.1 Schema shape
 
-Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table`, `employee`, `orders`, `order_item`, plus lab objects:
+Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table`, `employee`, `orders`, `order_item`, plus extra demo objects:
 
 | Object | Intentional weakness |
 |--------|----------------------|
 | RLS enabled + policy `baseline_open` (`USING (true)`) | Anyone with the anon key can read/write everything |
 | `employee.salary`, `phone_number`, `address` on the same row as public staff fields | No way to hide salary with row-level policies alone |
-| `app_user.password_md5` | Unsalted MD5 login table for cracking lab; world-readable |
+| `app_user.password_md5` | Unsalted MD5 login table for cracking demo; world-readable |
 | `staff_directory` view | Runs with owner rights → leaks salary even if table RLS were tighter |
 | `order_item.unit_price` | Taken from the client |
 | `orders.total_amount` | Writable by clients; sync trigger only runs when items change |
@@ -77,8 +77,8 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 |--|--|
 | **Before** | Anon can read `password_md5` and `PATCH` a user to `role=manager`. |
 | **Principle** | Access control; cryptographic hygiene for stored credentials |
-| **Change** | Revoke all API grants on `app_user`; leave table only for the **offline cracking lab**. Real authentication moves to **Supabase Auth** (bcrypt) + `user_profile` role binding. |
-| **After** | C4/I7 blocked on the API. Cracking demo uses `lab_password_demo` (MD5 vs bcrypt) offline / SQL editor, not the public API. |
+| **Change** | Revoke all API grants on `app_user`; leave table only for the **offline cracking demo**. Real authentication moves to **Supabase Auth** (bcrypt) + `user_profile` role binding. |
+| **After** | C4/I7 blocked on the API. Cracking demo uses `password_hash_demo` (MD5 vs bcrypt) offline / SQL editor, not the public API. |
 | **Evidence** | C4, I7 → BLOCKED. |
 
 ### C5 — `staff_directory` view bypasses RLS
@@ -91,14 +91,14 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 | **After** | View cannot expose compensation. |
 | **Evidence** | C5 → BLOCKED. |
 
-### C6 — Traffic not encrypted by our lab TLS
+### C6 — Traffic not encrypted by our project TLS
 
 | | |
 |--|--|
 | **Before** | Local API over plain `http://127.0.0.1:54321`. |
 | **Principle** | Confidentiality — encryption in transit |
-| **Change** | **Local lab:** nginx reverse proxy + certificates from the team’s own CA; redirect HTTP→HTTPS; point tests at https with `CA_CERT`. Hosted Supabase already terminates TLS (provider infra is out of scope per proposal). |
-| **After** | Lab script C6 reports BLOCKED when `API` is https. |
+| **Change** | **Local environment:** nginx reverse proxy + certificates from the team’s own CA; redirect HTTP→HTTPS; point tests at https with `CA_CERT`. Hosted Supabase already terminates TLS (provider infra is out of scope per proposal). |
+| **After** | Test script C6 reports BLOCKED when `API` is https. |
 | **Evidence** | C6 + CA/CRL demo (Alishba). |
 
 ### Field encryption at rest (proposal confidentiality)
@@ -208,7 +208,7 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 |--|--|
 | **Before** | 200-request flood never returns 429. |
 | **Principle** | Availability |
-| **Change** | **Local lab nginx** `limit_req` + `limit_req_status 429` in front of the API. (Cannot put custom nginx in front of hosted Supabase API; document as local-lab control.) |
+| **Change** | **Local environment nginx** `limit_req` + `limit_req_status 429` in front of the API. (Cannot put custom nginx in front of hosted Supabase API; document as local-project control.) |
 | **Evidence** | A1 → BLOCKED when testing via nginx. |
 
 ### A2 — Backup / restore
@@ -222,20 +222,20 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 
 ---
 
-### Password hashing lab
+### Password hashing demo
 
 | | |
 |--|--|
 | **Before** | `app_user` unsalted MD5 cracks instantly. |
 | **Principle** | Cryptographic hygiene |
-| **Change** | Keep MD5 samples in `lab_password_demo` alongside bcrypt hashes; crack MD5 with hashcat/John; show bcrypt resistance. Production logins: Supabase Auth bcrypt. |
-| **Evidence** | Lab write-up + timings. |
+| **Change** | Keep MD5 samples in `password_hash_demo` alongside bcrypt hashes; crack MD5 with hashcat/John; show bcrypt resistance. Production logins: Supabase Auth bcrypt. |
+| **Evidence** | Project write-up + timings. |
 
 ### PKI / key management (proposal)
 
 | Control | Implementation location |
 |---------|-------------------------|
-| Root + intermediate CA, server/client certs, CRL | Local OpenSSL lab (Alishba); `cert_register` metadata |
+| Root + intermediate CA, server/client certs, CRL | Local OpenSSL setup (Alishba); `cert_register` metadata |
 | Key generation, restricted permissions, rotation procedure | Key service + `key_registry` (metadata only, never private key bytes in Postgres) |
 | Report/backup signatures | SHA-256 + RSA/ECDSA via signing service; columns on `daily_report` / `backup_manifest` |
 
@@ -251,7 +251,7 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 | Salary manager-only | `employee_compensation` |
 | Staff phone/address restricted | `employee_private` |
 | Customer phones restricted | RLS + `customer_directory` for waiters |
-| TLS | Hosted TLS (out-of-scope infra) + own CA/nginx in local lab |
+| TLS | Hosted TLS (out-of-scope infra) + own CA/nginx in local environment |
 | AES at rest | Columns + external key service; HMAC `phone_hash` |
 | Optional TOTP | Supabase Auth MFA for manager |
 
@@ -273,7 +273,7 @@ Core restaurant tables: `restaurant`, `menu_item`, `customer`, `restaurant_table
 
 ### 4.4 PKI / hashing / passwords / keys
 
-Covered in §3 tables and Module 1 parallel workstreams; DB side provides evidence tables and hooks, crypto ceremonies stay in the local lab where the proposal marks hosting infra out of scope.
+Covered in §3 tables and Module 1 parallel workstreams; DB side provides evidence tables and hooks, crypto ceremonies stay in the local environment where the proposal marks hosting infra out of scope.
 
 ---
 
@@ -290,7 +290,7 @@ Covered in §3 tables and Module 1 parallel workstreams; DB side provides eviden
 | `employee_private` | — | — | — | — | full |
 | `audit_log` | — | — | — | — | read |
 | `daily_report` / `backup_manifest` | — | — | — | — | read (writes via process/service) |
-| `app_user` | no API | no API | no API | no API | no API (lab SQL only) |
+| `app_user` | no API | no API | no API | no API | no API (SQL editor only) |
 
 ---
 
@@ -323,16 +323,16 @@ bash tests/baseline_tests.sh | tee evidence/results_before.txt
 bash tests/baseline_tests.sh | tee evidence/results_after_secure.txt
 ```
 
-Hosted Attack Lab UI may illustrate the same IDs but formal report evidence should prefer the scripted local runs (proposal: attacks on local copy).
+Hosted Attack Demo UI may illustrate the same IDs but formal report evidence should prefer the scripted local runs (proposal: attacks on local copy).
 
-Also run **authenticated** checks per role (script extension or frontend Attack Lab while logged in) because after RLS, anon-only scripts show BLOCKED even for actions that staff roles should still perform.
+Also run **authenticated** checks per role (script extension or frontend Attack Demo while logged in) because after RLS, anon-only scripts show BLOCKED even for actions that staff roles should still perform.
 
 ---
 
 ## 8. Residual risks and scope limits (be honest in the final report)
 
 1. **Insecure hosted demo** remains wipeable via exposed anon key — rebuild from SQL; do not reuse its passwords elsewhere.  
-2. **HMAC lab key** in SQL (`lab-phone-hmac-key-change-me`) is a placeholder — production must use the external key service.  
+2. **HMAC project key** in SQL (`project-phone-hmac-key-change-me`) is a placeholder — production must use the external key service.  
 3. **AES field encryption** is prepared in schema; full protection exists only after the key service encrypts writes.  
 4. **nginx rate limit, own CA, CRL, backup timing** are demonstrated locally — not injectable in front of Supabase’s managed edge.  
 5. **SQL Editor** in Supabase runs as a privileged role and bypasses RLS — never treat dashboard SQL as an attacker test.  
@@ -348,4 +348,4 @@ Each row in §3 becomes an asset/threat/risk entry (NIST SP 800-30): rate **befo
 
 ## 10. Summary
 
-The insecure database proves the proposal’s findings (no real login, open RLS, client-trusted prices/totals/status, no audit log, weak password storage). The secure project implements the Module 1 controls as layered SQL migrations plus local crypto/availability labs: **RBAC/RLS and data separation for confidentiality**, **triggers and hash-chained audit/signatures for integrity**, and **rate limiting plus tested backups for availability**, with PKI, password hashing, and key management evidenced alongside the schema hooks.
+The insecure database proves the proposal’s findings (no real login, open RLS, client-trusted prices/totals/status, no audit log, weak password storage). The secure project implements the Module 1 controls as layered SQL migrations plus local crypto/availability demos: **RBAC/RLS and data separation for confidentiality**, **triggers and hash-chained audit/signatures for integrity**, and **rate limiting plus tested backups for availability**, with PKI, password hashing, and key management evidenced alongside the schema hooks.

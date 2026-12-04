@@ -21,7 +21,7 @@ Semester project: secure the Quetta Darbar Cafe management database (Supabase / 
 
 | Project | Migrations applied | Purpose |
 |---------|-------------------|---------|
-| **INSECURE** | baseline only + `seed.sql` | Show vulnerabilities; Attack Lab demos |
+| **INSECURE** | baseline only + `seed.sql` | Show vulnerabilities; Attack Demo page |
 | **SECURE** | baseline + all `fix_*.sql` + `seed.sql` + `seed_secure.sql` | Hardened system with Auth/RLS |
 
 Do **not** put the database password or `service_role` key in git or in the frontend.
@@ -39,9 +39,9 @@ Full vulnerability list, fixes, and proposal principle mapping:
 
 | Email | Role | Password |
 |-------|------|----------|
-| manager@quetta.lab | manager | `quettadhabaforever67` |
-| cashier@quetta.lab | cashier | `quettadhabaforever67` |
-| waiter@quetta.lab | waiter | `quettadhabaforever67` |
-| kitchen@quetta.lab | kitchen | `quettadhabaforever67` |
+| manager@quetta.app | manager | `quettadhabaforever67` |
+| cashier@quetta.app | cashier | `quettadhabaforever67` |
+| waiter@quetta.app | waiter | `quettadhabaforever67` |
+| kitchen@quetta.app | kitchen | `quettadhabaforever67` |
 
-Dummy accounts for the project only. ^^^
+Dummy accounts for the course project only.

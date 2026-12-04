@@ -4,18 +4,18 @@
 --   2) seed.sql  (business dummy data)
 --   3) all three fix_*.sql migrations
 --
--- Creates Supabase Auth users (dummy lab passwords), links user_profile,
--- fills lab_password_demo / key_registry stubs.
--- Dummy only — never reuse these passwords outside the course lab.
+-- Creates Supabase Auth users (dummy project passwords), links user_profile,
+-- fills password_hash_demo / key_registry stubs.
+-- Dummy only — never reuse these passwords outside the course project.
 
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- Auth users (email confirmed) ----------
 -- Login emails / password (all roles):
---   manager@quetta.lab  / quettadhabaforever67
---   cashier@quetta.lab  / quettadhabaforever67
---   waiter@quetta.lab   / quettadhabaforever67
---   kitchen@quetta.lab  / quettadhabaforever67
+--   manager@quetta.app  / quettadhabaforever67
+--   cashier@quetta.app  / quettadhabaforever67
+--   waiter@quetta.app   / quettadhabaforever67
+--   kitchen@quetta.app  / quettadhabaforever67
 
 do $$
 declare
@@ -26,7 +26,7 @@ declare
   v_pw text := extensions.crypt('quettadhabaforever67', extensions.gen_salt('bf'));
 begin
   -- skip if already seeded
-  if exists (select 1 from auth.users where email = 'manager@quetta.lab') then
+  if exists (select 1 from auth.users where email = 'manager@quetta.app') then
     raise notice 'secure auth users already present — skipping insert';
     return;
   end if;
@@ -38,19 +38,19 @@ begin
     email_change_token_new, email_change
   ) values
     ('00000000-0000-0000-0000-000000000000', v_manager, 'authenticated', 'authenticated',
-     'manager@quetta.lab', v_pw, now(),
+     'manager@quetta.app', v_pw, now(),
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
      now(), now(), '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', v_cashier, 'authenticated', 'authenticated',
-     'cashier@quetta.lab', v_pw, now(),
+     'cashier@quetta.app', v_pw, now(),
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
      now(), now(), '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', v_waiter, 'authenticated', 'authenticated',
-     'waiter@quetta.lab', v_pw, now(),
+     'waiter@quetta.app', v_pw, now(),
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
      now(), now(), '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', v_kitchen, 'authenticated', 'authenticated',
-     'kitchen@quetta.lab', v_pw, now(),
+     'kitchen@quetta.app', v_pw, now(),
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
      now(), now(), '', '', '', '');
 
@@ -58,16 +58,16 @@ begin
     id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
   ) values
     (v_manager, v_manager,
-     format('{"sub":"%s","email":"manager@quetta.lab"}', v_manager)::jsonb,
+     format('{"sub":"%s","email":"manager@quetta.app"}', v_manager)::jsonb,
      'email', v_manager::text, now(), now(), now()),
     (v_cashier, v_cashier,
-     format('{"sub":"%s","email":"cashier@quetta.lab"}', v_cashier)::jsonb,
+     format('{"sub":"%s","email":"cashier@quetta.app"}', v_cashier)::jsonb,
      'email', v_cashier::text, now(), now(), now()),
     (v_waiter, v_waiter,
-     format('{"sub":"%s","email":"waiter@quetta.lab"}', v_waiter)::jsonb,
+     format('{"sub":"%s","email":"waiter@quetta.app"}', v_waiter)::jsonb,
      'email', v_waiter::text, now(), now(), now()),
     (v_kitchen, v_kitchen,
-     format('{"sub":"%s","email":"kitchen@quetta.lab"}', v_kitchen)::jsonb,
+     format('{"sub":"%s","email":"kitchen@quetta.app"}', v_kitchen)::jsonb,
      'email', v_kitchen::text, now(), now(), now());
 
   -- employee ids from seed.sql: 1=manager, 7=cashier, 4=waiter, 2=head chef/kitchen
@@ -79,8 +79,8 @@ begin
   on conflict (user_id) do nothing;
 end $$;
 
--- ---------- Password-cracking lab rows (dummy; not used for login) ----------
-insert into public.lab_password_demo (username, md5_hash, bcrypt_hash) values
+-- ---------- Password-cracking demo rows (dummy; not used for login) ----------
+insert into public.password_hash_demo (username, md5_hash, bcrypt_hash) values
   ('manager1', md5('manager123'),  extensions.crypt('manager123',  extensions.gen_salt('bf'))),
   ('cashier1', md5('welcome1'),    extensions.crypt('welcome1',    extensions.gen_salt('bf'))),
   ('waiter1',  md5('password123'), extensions.crypt('password123', extensions.gen_salt('bf'))),
@@ -96,7 +96,7 @@ insert into public.key_registry (key_id, purpose, status) values
 on conflict (key_id) do nothing;
 
 insert into public.cert_register (serial, subject, cert_type) values
-  ('LAB-ROOT-1', 'CN=Quetta Darbar Lab Root CA', 'root'),
-  ('LAB-INT-1',  'CN=Quetta Darbar Lab Intermediate CA', 'intermediate'),
-  ('LAB-SRV-1',  'CN=localhost', 'server')
+  ('PROJ-ROOT-1', 'CN=Quetta Darbar Root CA', 'root'),
+  ('PROJ-INT-1',  'CN=Quetta Darbar Intermediate CA', 'intermediate'),
+  ('PROJ-SRV-1',  'CN=localhost', 'server')
 on conflict (serial) do nothing;

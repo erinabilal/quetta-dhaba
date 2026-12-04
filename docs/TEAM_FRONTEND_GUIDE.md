@@ -23,7 +23,7 @@ A staff-facing web app for Quetta Darbar Cafe:
 | Payments | Cashier records payment (secure only, meaningfully) |
 | Reports | Daily revenue / simple queries |
 | Login | Real Auth on secure; optional fake MD5 login demo on insecure |
-| **Attack Lab** | Buttons that replay the baseline attacks and show VULNERABLE / BLOCKED |
+| **Attack Demo** | Buttons that replay the baseline attacks and show VULNERABLE / BLOCKED |
 
 ### Deployment model (important)
 
@@ -63,7 +63,7 @@ frontend/
     │   ├── Payments.jsx
     │   ├── Reports.jsx
     │   ├── Login.jsx
-    │   └── AttackLab.jsx
+    │   └── AttackDemo.jsx
     └── components/
         └── ModeBanner.jsx  ← shows INSECURE (red) vs SECURE (green)
 ```
@@ -140,7 +140,7 @@ getReports()
 login(emailOrUsername, password)      # secure: supabase.auth.signInWithPassword
 logout()
 getSession()
-runAttack(attackId)                   # used by Attack Lab
+runAttack(attackId)                   # used by Attack Demo
 ```
 
 ### Behaviour differences
@@ -162,17 +162,17 @@ runAttack(attackId)                   # used by Attack Lab
 - Salaries: `employee_compensation` (manager).
 - Private contact: `employee_private` (manager).
 - Waiters should use `customer_directory` (names) or role-safe queries — not raw customer phones.
-- Login emails (lab):
+- Login emails (project):
 
-  - `manager@quetta.lab`
-  - `cashier@quetta.lab`
-  - `waiter@quetta.lab`
-  - `kitchen@quetta.lab`
+  - `manager@quetta.app`
+  - `cashier@quetta.app`
+  - `waiter@quetta.app`
+  - `kitchen@quetta.app`
   - password: `quettadhabaforever67`
 
 ---
 
-## 6. Attack Lab page (required for demos)
+## 6. Attack Demo page (required for demos)
 
 One button per test from `tests/baseline_tests.sh`, for example:
 
@@ -200,13 +200,13 @@ Guidelines:
 - Prefer acting on disposable demo rows you create and clean up.
 - On the insecure site, optionally show that the anon key is visible in the Network tab (teaching point).
 - Include a “hidden manager button” that is only `display:none` in React but still calls the API — shows UI hiding ≠ security.
-- Formal evidence for the report still comes from `baseline_tests.sh` on a **local** lab when possible; hosted Attack Lab is for demonstration.
+- Formal evidence for the report still comes from `baseline_tests.sh` on a **local** project when possible; hosted Attack Demo is for demonstration.
 
 ---
 
 ## 7. UI / UX expectations
 
-- Clear **ModeBanner**: `INSECURE LAB` vs `SECURE`.
+- Clear **ModeBanner**: `INSECURE` vs `SECURE`.
 - Secure mode: routes guarded by session; show role from `user_profile` if you fetch it.
 - Do not build a card-heavy marketing site — this is an internal ops tool.
 - Mobile-usable is enough; polish is welcome but security behaviour matters more for the course.
@@ -217,7 +217,7 @@ Useful read-only queries for Reports (adapt names to Postgres lowercase): see `s
 
 ## 8. Git rules for frontend people
 
-1. Branch off `main`: `feature/menu-page`, `feature/attack-lab`, etc.
+1. Branch off `main`: `feature/menu-page`, `feature/attack-demo`, etc.
 2. Never commit `.env.local`.
 3. Before every push, run `git status` and confirm no keys.
 4. Open a **Pull Request**; do not push straight to `main` if protection is on.
@@ -239,7 +239,7 @@ Useful read-only queries for Reports (adapt names to Postgres lowercase): see `s
 - [ ] Menu, Orders, Staff work on **insecure** mode without login
 - [ ] Login works on **secure** mode for all four roles
 - [ ] Manager can see compensation; waiter cannot
-- [ ] Attack Lab shows opposite results on insecure vs secure builds
+- [ ] Attack Demo shows opposite results on insecure vs secure builds
 - [ ] Mode banner visible
 - [ ] No secrets in the repo
 - [ ] README section in PR describing how to run the UI
@@ -251,7 +251,7 @@ Useful read-only queries for Reports (adapt names to Postgres lowercase): see `s
 | Topic | Owner (from proposal) |
 |-------|------------------------|
 | Auth, RLS, integrity triggers | Erina Bilal |
-| Hashing, signatures, field encryption, password lab | Haram Shahzad |
+| Hashing, signatures, field encryption, password project | Haram Shahzad |
 | Backups, rate limiting, risk docs | Maidah Tariq |
 | CA, TLS, keys | Alishba Memon |
 | This UI | Frontend teammates (you) |
