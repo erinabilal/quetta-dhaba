@@ -1,4 +1,4 @@
-# Quetta Darbar — Information Security Lab
+# Quetta Darbar — Information Security Project
 
 Semester project: secure the Quetta Darbar Cafe management database (Supabase / Postgres) and demonstrate before/after controls mapped to the course proposal.
 
@@ -26,23 +26,16 @@ Semester project: secure the Quetta Darbar Cafe management database (Supabase / 
 
 Do **not** put the database password or `service_role` key in git or in the frontend.
 
-## Quick start (database people)
+## Quick start (frontend)
 
-1. Create a **private** GitHub repo and push this folder (see `docs/GITHUB_SETUP.md`).
-2. Insecure project: run baseline migration + `seed.sql` (already done if you followed earlier steps).
-3. Secure project: see `docs/HOW_TO_LOAD_SECURE.md`.
-4. Optionally run `tests/baseline_tests.sh` against a **local** Supabase copy and save output under `evidence/`.
-
-## Quick start (frontend teammates)
-
-Read **`docs/TEAM_FRONTEND_GUIDE.md`** end to end, then work only under `frontend/`.
+Read **`docs/TEAM_FRONTEND_GUIDE.md`**
 
 ## Security write-up
 
 Full vulnerability list, fixes, and proposal principle mapping:  
 **`docs/SECURITY_CONTROLS_REPORT.md`**
 
-## Lab logins (secure project only)
+## Logins (secure project only)
 
 | Email | Role | Password |
 |-------|------|----------|
@@ -51,4 +44,4 @@ Full vulnerability list, fixes, and proposal principle mapping:
 | waiter@quetta.lab | waiter | `quettadhabaforever67` |
 | kitchen@quetta.lab | kitchen | `quettadhabaforever67` |
 
-Dummy accounts for the course lab only.
+Dummy accounts for the project only. ^^^
