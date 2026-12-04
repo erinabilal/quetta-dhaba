@@ -1,0 +1,43 @@
+CREATE DATABASE quetta_dhaba;
+USE quetta_dhaba;
+
+CREATE TABLE Restaurant (
+    restaurant_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    address VARCHAR(200),
+    city VARCHAR(50),
+    phone_number VARCHAR(15),
+    opening_time TIME,
+    closing_time TIME,
+    owner_name VARCHAR(100),
+    total_tables INT,
+    established_date DATE
+);
+
+CREATE TABLE Customer (
+    customer_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(15) UNIQUE,
+    is_regular BOOLEAN DEFAULT FALSE,
+    first_visit_date DATE
+);
+
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    phone_number VARCHAR(15),
+    address VARCHAR(200),
+    salary DECIMAL(10,2) CHECK (salary > 0),
+    hire_date DATE,
+    shift VARCHAR(20) CHECK (shift IN ('morning', 'evening', 'night')),
+    is_active BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE `Table` (
+    table_number INT PRIMARY KEY AUTO_INCREMENT,
+    seating_capacity INT CHECK (seating_capacity > 0),
+    location VARCHAR(50),
+    is_occupied BOOLEAN DEFAULT FALSE
+);
+

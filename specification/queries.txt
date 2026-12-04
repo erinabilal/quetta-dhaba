@@ -1,0 +1,204 @@
+
+# QUERIES
+
+
+
+# Q1. View all orders with customer name, table number,
+#    waiter name, and current status
+
+SELECT
+    o.order_id,
+    c.name            AS customer_name,
+    r.table_number,
+    e.name            AS waiter,
+    o.order_date,
+    o.order_type,
+    o.total_amount,
+    o.status
+FROM Orders o
+JOIN Customer          c  ON o.customer_id  = c.customer_id
+JOIN Restaurant_Table  r ON o.table_id     = r.table_id
+JOIN Employee          e  ON o.employee_id  = e.employee_id
+ORDER BY o.order_date DESC, o.order_time DESC;
+
+
+
+# Q2. Full bill breakdown for a specific order (e.g. order 4)
+SELECT
+    oi.order_item_id,
+    mi.item_name,
+    mi.category,
+    oi.quantity,
+    oi.unit_price,
+    oi.subtotal,
+    oi.special_notes
+FROM Order_Item oi
+JOIN Menu_Item mi ON oi.item_id = mi.item_id
+WHERE oi.order_id = 4;
+
+
+
+# Q3. Most popular menu items (by total quantity ordered)
+
+SELECT
+    mi.item_name,
+    mi.category,
+    SUM(oi.quantity)  AS total_qty_ordered,
+    COUNT(DISTINCT oi.order_id) AS appeared_in_orders
+FROM Order_Item oi
+JOIN Menu_Item mi ON oi.item_id = mi.item_id
+GROUP BY mi.item_id, mi.item_name, mi.category
+ORDER BY total_qty_ordered DESC;
+
+#we can add limit for bestselling dish
+
+
+
+#Q4. Daily revenue (completed/served orders only)
+
+SELECT
+    order_date,
+    COUNT(order_id)       AS total_orders,
+    SUM(total_amount)     AS daily_revenue
+FROM Orders
+WHERE status IN ('Completed', 'Served')
+GROUP BY order_date
+ORDER BY order_date DESC;
+
+
+
+# Q5. Regular customers with total visits and total spending
+
+SELECT
+    c.customer_id,
+    c.name,
+    c.phone_number,
+    c.first_visit_date,
+    COUNT(o.order_id)     AS total_orders,
+    SUM(o.total_amount)   AS total_spent
+FROM Customer c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id
+WHERE c.is_regular = TRUE
+GROUP BY c.customer_id, c.name, c.phone_number, c.first_visit_date
+ORDER BY total_spent DESC;
+
+
+
+
+
+
+#Q7. Employee performance(orders handled per waiter)
+
+SELECT
+    e.employee_id,
+    e.name,
+    e.role,
+    e.shift,
+    COUNT(o.order_id)   AS orders_handled,
+    SUM(o.total_amount) AS total_sales_handled
+FROM Employee e
+LEFT JOIN Orders o ON e.employee_id = o.employee_id
+WHERE e.role = 'Waiter'
+GROUP BY e.employee_id, e.name, e.role, e.shift
+ORDER BY orders_handled DESC;
+
+
+
+# Q8. Tables that are currently occupied
+
+SELECT
+    rt.table_number,
+    rt.seating_capacity,
+    rt.location,
+    o.order_id,
+    c.name      AS current_customer,
+    o.status
+FROM Restaurant_Table rt
+JOIN Orders   o ON rt.table_id     = o.table_id
+JOIN Customer c ON o.customer_id   = c.customer_id
+WHERE rt.is_occupied = TRUE
+  AND o.status NOT IN ('Completed', 'Cancelled');
+
+
+
+# Q9. Revenue by category (which food type earns the most)
+
+SELECT
+    mi.category,
+    SUM(oi.quantity)    AS units_sold,
+    SUM(oi.subtotal)    AS category_revenue
+FROM Order_Item oi
+JOIN Menu_Item mi ON oi.item_id = mi.item_id
+JOIN Orders    o  ON oi.order_id = o.order_id
+WHERE o.status IN ('Completed', 'Served')
+GROUP BY mi.category
+ORDER BY category_revenue DESC;
+
+
+
+# Q10. Menu items that have NEVER been ordered
+
+SELECT
+    mi.item_id,
+    mi.item_name,
+    mi.category,
+    mi.price,
+    mi.is_available
+FROM Menu_Item mi
+LEFT JOIN Order_Item oi ON mi.item_id = oi.item_id
+WHERE oi.item_id IS NULL;
+
+
+
+# Q11. Highest spending customers (top 5)
+
+SELECT
+    c.name,
+    c.phone_number,
+    c.is_regular,
+    COUNT(o.order_id)   AS visits,
+    SUM(o.total_amount) AS total_spent
+FROM Customer c
+JOIN Orders o ON c.customer_id = o.customer_id
+WHERE o.status IN ('Completed', 'Served')
+GROUP BY c.customer_id, c.name, c.phone_number
+ORDER BY total_spent DESC
+LIMIT 5;
+
+# Q12. Spicy items available on the menu
+
+SELECT item_name, category, price, preparation_time
+FROM   Menu_Item
+WHERE  is_spicy = TRUE AND is_available = TRUE
+ORDER  BY category, price;
+
+
+
+# Q13. Orders with special notes (customer had specific requests)
+
+SELECT
+    o.order_id,
+    c.name          AS customer,
+    mi.item_name,
+    oi.special_notes
+FROM Order_Item oi
+JOIN Orders    o  ON oi.order_id  = o.order_id
+JOIN Customer  c  ON o.customer_id = c.customer_id
+JOIN Menu_Item mi ON oi.item_id    = mi.item_id
+WHERE oi.special_notes IS NOT NULL
+ORDER BY o.order_id;
+
+
+
+# Q14. Full salary report for active employees
+
+SELECT
+    e.name,
+    e.role,
+    e.shift,
+    e.hire_date,
+    TIMESTAMPDIFF(YEAR, e.hire_date, CURDATE())  AS years_of_service,
+    e.salary
+FROM Employee e
+WHERE e.is_active = TRUE
+ORDER BY e.salary DESC;

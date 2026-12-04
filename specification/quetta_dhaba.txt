@@ -1,0 +1,247 @@
+DROP DATABASE IF EXISTS restaurant_db;
+CREATE DATABASE quetta_dhaba;
+USE quetta_dhaba;
+
+CREATE TABLE Restaurant (
+    restaurant_id     INT             NOT NULL AUTO_INCREMENT,
+    name              VARCHAR(100)    NOT NULL,
+    address           VARCHAR(255)    NOT NULL,
+    city              VARCHAR(100)    NOT NULL,
+    phone_number      VARCHAR(20)     NOT NULL,
+    opening_time      TIME            NOT NULL,
+    closing_time      TIME            NOT NULL,
+    owner_name        VARCHAR(100)    NOT NULL,
+    total_tables      INT             NOT NULL,
+    established_date  DATE            NOT NULL,
+
+    CONSTRAINT pk_restaurant        PRIMARY KEY (restaurant_id),
+    CONSTRAINT uq_restaurant_phone  UNIQUE      (phone_number),
+    CONSTRAINT chk_closing_time     CHECK       (closing_time > opening_time),
+    CONSTRAINT chk_total_tables     CHECK       (total_tables > 0)
+);
+
+CREATE TABLE Menu_Item (
+    item_id           INT             NOT NULL AUTO_INCREMENT,
+    restaurant_id     INT             NOT NULL,
+    item_name         VARCHAR(100)    NOT NULL,
+    category          VARCHAR(50)     NOT NULL,
+    price             DECIMAL(8,2)    NOT NULL,
+    item_desc         TEXT            NULL,
+    is_available      BOOLEAN         NOT NULL DEFAULT TRUE,
+    preparation_time  INT             NOT NULL,
+    is_spicy          BOOLEAN         NOT NULL DEFAULT FALSE,
+
+    CONSTRAINT pk_menu_item         PRIMARY KEY (item_id),
+    CONSTRAINT fk_menuitem_rest     FOREIGN KEY (restaurant_id)
+                                    REFERENCES  Restaurant(restaurant_id)
+                                    ON DELETE   CASCADE
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT chk_price            CHECK (price > 0),
+    CONSTRAINT chk_prep_time        CHECK (preparation_time >= 0)
+);
+
+CREATE TABLE Customer (
+    customer_id       INT             NOT NULL AUTO_INCREMENT,
+    name              VARCHAR(100)    NOT NULL,
+    phone_number      VARCHAR(20)     NOT NULL,
+    is_regular        BOOLEAN         NOT NULL DEFAULT FALSE,
+    first_visit_date  DATE            NOT NULL DEFAULT (CURRENT_DATE),
+
+    CONSTRAINT pk_customer          PRIMARY KEY (customer_id),
+    CONSTRAINT uq_customer_phone    UNIQUE      (phone_number)
+);
+
+CREATE TABLE Restaurant_Table (
+    table_id          INT             NOT NULL AUTO_INCREMENT,
+    restaurant_id     INT             NOT NULL,
+    table_number      INT             NOT NULL,
+    seating_capacity  INT             NOT NULL,
+    location          VARCHAR(50)     NOT NULL,
+    is_occupied       BOOLEAN         NOT NULL DEFAULT FALSE,
+
+    CONSTRAINT pk_table             PRIMARY KEY (table_id),
+    CONSTRAINT uq_table_number      UNIQUE      (restaurant_id, table_number),
+    CONSTRAINT fk_table_rest        FOREIGN KEY (restaurant_id)
+                                    REFERENCES  Restaurant(restaurant_id)
+                                    ON DELETE   CASCADE
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT chk_seating_cap      CHECK (seating_capacity > 0)
+);
+
+CREATE TABLE Employee (
+    employee_id       INT             NOT NULL AUTO_INCREMENT,
+    restaurant_id     INT             NOT NULL,
+    name              VARCHAR(100)    NOT NULL,
+    role              VARCHAR(50)     NOT NULL,
+    phone_number      VARCHAR(20)     NOT NULL,
+    address           VARCHAR(255)    NOT NULL,
+    salary            DECIMAL(10,2)   NOT NULL,
+    hire_date         DATE            NOT NULL,
+    shift             VARCHAR(20)     NOT NULL,
+    is_active         BOOLEAN         NOT NULL DEFAULT TRUE,
+
+    CONSTRAINT pk_employee          PRIMARY KEY (employee_id),
+    CONSTRAINT uq_employee_phone    UNIQUE      (phone_number),
+    CONSTRAINT fk_employee_rest     FOREIGN KEY (restaurant_id)
+                                    REFERENCES  Restaurant(restaurant_id)
+                                    ON DELETE   CASCADE
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT chk_salary           CHECK (salary >= 0),
+    CONSTRAINT chk_shift            CHECK (shift IN ('Morning', 'Evening', 'Night', 'Full-Day'))
+);
+
+CREATE TABLE Orders (
+    order_id          INT             NOT NULL AUTO_INCREMENT,
+    customer_id       INT             NOT NULL,
+    table_id          INT             NOT NULL,
+    employee_id       INT             NOT NULL,
+    order_date        DATE            NOT NULL DEFAULT (CURRENT_DATE),
+    order_time        TIME            NOT NULL DEFAULT (CURRENT_TIME),
+    order_type        VARCHAR(20)     NOT NULL,
+    total_amount      DECIMAL(10,2)   NOT NULL DEFAULT 0.00,
+    status            VARCHAR(20)     NOT NULL DEFAULT 'Pending',
+
+    CONSTRAINT pk_order             PRIMARY KEY (order_id),
+    CONSTRAINT fk_order_customer    FOREIGN KEY (customer_id)
+                                    REFERENCES  Customer(customer_id)
+                                    ON DELETE   RESTRICT
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT fk_order_table       FOREIGN KEY (table_id)
+                                    REFERENCES  Restaurant_Table(table_id)
+                                    ON DELETE   RESTRICT
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT fk_order_employee    FOREIGN KEY (employee_id)
+                                    REFERENCES  Employee(employee_id)
+                                    ON DELETE   RESTRICT
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT chk_order_type       CHECK (order_type IN ('Dine-In', 'Takeaway', 'Delivery')),
+    CONSTRAINT chk_order_status     CHECK (status IN ('Pending', 'Preparing', 'Served', 'Completed', 'Cancelled')),
+    CONSTRAINT chk_total_amount     CHECK (total_amount >= 0)
+);
+
+CREATE TABLE Order_Item (
+    order_item_id     INT             NOT NULL AUTO_INCREMENT,
+    order_id          INT             NOT NULL,
+    item_id           INT             NOT NULL,
+    quantity          INT             NOT NULL,
+    unit_price        DECIMAL(8,2)    NOT NULL,
+    subtotal          DECIMAL(10,2)   NOT NULL,
+    special_notes     TEXT            NULL,
+
+    CONSTRAINT pk_order_item        PRIMARY KEY (order_item_id),
+    CONSTRAINT fk_orderitem_order   FOREIGN KEY (order_id)
+                                    REFERENCES  Orders(order_id)
+                                    ON DELETE   CASCADE
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT fk_orderitem_menu    FOREIGN KEY (item_id)
+                                    REFERENCES  Menu_Item(item_id)
+                                    ON DELETE   RESTRICT
+                                    ON UPDATE   CASCADE,
+    CONSTRAINT chk_quantity         CHECK (quantity > 0),
+    CONSTRAINT chk_unit_price       CHECK (unit_price > 0),
+    CONSTRAINT chk_subtotal         CHECK (subtotal > 0)
+);
+
+-- ========= TRIGGERS FOR ENFORCING CUSTOM RULES ========
+
+--  TRIGGER: Enforce subtotal = quantity * unit_price (INSERT)
+DELIMITER $$
+
+CREATE TRIGGER trg_orderitem_subtotal_insert
+BEFORE INSERT ON Order_Item
+FOR EACH ROW
+BEGIN
+    SET NEW.subtotal = NEW.quantity * NEW.unit_price;
+END$$
+
+--  TRIGGER: Enforce subtotal = quantity * unit_price (UPDATE)
+CREATE TRIGGER trg_orderitem_subtotal_update
+BEFORE UPDATE ON Order_Item
+FOR EACH ROW
+BEGIN
+    SET NEW.subtotal = NEW.quantity * NEW.unit_price;
+END$$
+
+--  TRIGGER: Sync Orders.total_amount after Order_Item INSERT
+CREATE TRIGGER trg_sync_total_after_insert
+AFTER INSERT ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET    total_amount = (
+               SELECT COALESCE(SUM(subtotal), 0)
+               FROM   Order_Item
+               WHERE  order_id = NEW.order_id
+           )
+    WHERE  order_id = NEW.order_id;
+END$$
+
+--  TRIGGER: Sync Orders.total_amount after Order_Item UPDATE
+CREATE TRIGGER trg_sync_total_after_update
+AFTER UPDATE ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET    total_amount = (
+               SELECT COALESCE(SUM(subtotal), 0)
+               FROM   Order_Item
+               WHERE  order_id = NEW.order_id
+           )
+    WHERE  order_id = NEW.order_id;
+END$$
+
+--  TRIGGER: Sync Orders.total_amount after Order_Item DELETE
+CREATE TRIGGER trg_sync_total_after_delete
+AFTER DELETE ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET    total_amount = (
+               SELECT COALESCE(SUM(subtotal), 0)
+               FROM   Order_Item
+               WHERE  order_id = OLD.order_id
+           )
+    WHERE  order_id = OLD.order_id;
+END$$
+
+--  TRIGGER: Mark table as occupied when an order is placed
+CREATE TRIGGER trg_table_occupy_on_order
+AFTER INSERT ON Orders
+FOR EACH ROW
+BEGIN
+    UPDATE Restaurant_Table
+    SET    is_occupied = TRUE
+    WHERE  table_id = NEW.table_id;
+END$$
+
+--  TRIGGER: Release table when order is Completed or Cancelled
+CREATE TRIGGER trg_table_release_on_status
+AFTER UPDATE ON Orders
+FOR EACH ROW
+BEGIN
+    IF NEW.status IN ('Completed', 'Cancelled') THEN
+        -- Only release if no other active orders remain on this table
+        IF NOT EXISTS (
+            SELECT 1 FROM Orders
+            WHERE  table_id = NEW.table_id
+            AND    status NOT IN ('Completed', 'Cancelled')
+            AND    order_id <> NEW.order_id
+        ) THEN
+            UPDATE Restaurant_Table
+            SET    is_occupied = FALSE
+            WHERE  table_id = NEW.table_id;
+        END IF;
+    END IF;
+END$$
+
+DELIMITER ;
+
+--  INDEXES for foreign key columns (performance)
+CREATE INDEX idx_menuitem_restaurant  ON Menu_Item         (restaurant_id);
+CREATE INDEX idx_table_restaurant     ON Restaurant_Table  (restaurant_id);
+CREATE INDEX idx_employee_restaurant  ON Employee          (restaurant_id);
+CREATE INDEX idx_order_customer       ON Orders            (customer_id);
+CREATE INDEX idx_order_table          ON Orders            (table_id);
+CREATE INDEX idx_order_employee       ON Orders            (employee_id);
+CREATE INDEX idx_orderitem_order      ON Order_Item        (order_id);
+CREATE INDEX idx_orderitem_item       ON Order_Item        (item_id);
