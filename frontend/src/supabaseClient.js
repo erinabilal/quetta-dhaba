@@ -1,4 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
-import { SB } from './config';
-export const configured = Boolean(SB.url && SB.key);
-export const supabase = createClient(SB.url || 'http://missing.invalid', SB.key || 'missing');
+import { MODE, CONFIGS } from './config';
+
+const { url, key } = CONFIGS[MODE];
+
+export const supabase =
+  url && key
+    ? createClient(url, key, {
+        auth: {
+          persistSession: MODE === 'secure',
+          autoRefreshToken: MODE === 'secure',
+          storageKey: `quetta-auth-${MODE}`,
+        },
+      })
+    : null;
