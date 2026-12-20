@@ -1,57 +1,150 @@
 import { useState } from 'react';
 import api from '../backends';
-import { Load, useLoad } from '../components/Data';
+import { useAsync, labelOf, money } from '../hooks';
+import { Loading, ErrorBox, PageHead } from '../components/Status';
+import { C, ORDER_TYPES, STATUS_FLOW, CANCELLED } from '../schema';
 
-const NEXT = { Pending: 'Preparing', Preparing: 'Served', Served: 'Completed' };
+function NewOrder({ onCreated }) {
+  const menu = useAsync(() => api.getMenu(), []);
+  const customers = useAsync(() => api.getCustomers().catch(() => []), []);
+  const tables = useAsync(() => api.getTables(), []);
+  const [customerId, setCustomerId] = useState('');
+  const [tableId, setTableId] = useState('');
+  const [type, setType] = useState(ORDER_TYPES[0]);
+  const [lines, setLines] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  const addLine = () => menu.data?.length && setLines([...lines, { item_id: menu.data[0][C.itemId], quantity: 1, special_notes: '' }]);
+  const setLine = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const price = (id) => Number((menu.data || []).find((m) => String(m[C.itemId]) === String(id))?.[C.price]) || 0;
+  const total = lines.reduce((s, l) => s + price(l.item_id) * (Number(l.quantity) || 0), 0);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const order = await api.createOrder({
+        customer_id: customerId || null,
+        table_id: tableId || null,
+        order_type: type,
+        items: lines.map((l) => ({ ...l, item_id: isNaN(l.item_id) ? l.item_id : Number(l.item_id) })),
+      });
+      setMsg({ ok: true, text: `Order ${order[C.orderId]} created.` });
+      setLines([]);
+      onCreated();
+    } catch (err) {
+      setMsg({ ok: false, text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="panel" open>
+      <summary>New order</summary>
+      <form onSubmit={submit} className="form-grid">
+        <label>Customer
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+            <option value="">Walk-in</option>
+            {(customers.data || []).map((c, i) => (
+              <option key={i} value={c[C.customerId]}>{labelOf(c, C.customerId)}</option>
+            ))}
+          </select>
+        </label>
+        <label>Table
+          <select value={tableId} onChange={(e) => setTableId(e.target.value)}>
+            <option value="">No table</option>
+            {(tables.data || []).map((t, i) => (
+              <option key={i} value={t[C.tableId]}>{labelOf(t, C.tableId) || `Table ${t[C.tableId]}`}</option>
+            ))}
+          </select>
+        </label>
+        <label>Order type
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            {ORDER_TYPES.map((t) => <option key={t}>{t}</option>)}
+          </select>
+        </label>
+
+        <div className="lines">
+          {lines.map((l, i) => (
+            <div className="line" key={i}>
+              <select value={l.item_id} onChange={(e) => setLine(i, { item_id: e.target.value })} aria-label="Item">
+                {(menu.data || []).map((m, k) => (
+                  <option key={k} value={m[C.itemId]}>{labelOf(m, C.itemId)} ({money(m[C.price])})</option>
+                ))}
+              </select>
+              <input type="number" min="1" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} aria-label="Quantity" />
+              <input placeholder="Notes" value={l.special_notes} onChange={(e) => setLine(i, { special_notes: e.target.value })} aria-label="Special notes" />
+              <button type="button" className="ghost" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="ghost" onClick={addLine} disabled={!menu.data?.length}>Add item</button>
+        </div>
+
+        <div className="form-foot">
+          <span className="total">Total {money(total)}</span>
+          <button type="submit" className="primary" disabled={busy || !lines.length}>{busy ? 'Saving...' : 'Place order'}</button>
+        </div>
+        {msg && <p className={msg.ok ? 'ok' : 'bad'} role="status">{msg.text}</p>}
+      </form>
+    </details>
+  );
+}
 
 export default function Orders() {
-  const orders = useLoad(api.getOrders), menu = useLoad(api.getMenu), cust = useLoad(api.getCustomers), tables = useLoad(api.getTables);
-  const [f, setF] = useState({ customer_id: '', table_id: '', order_type: 'Dine-In' });
-  const [items, setItems] = useState([]);
-  const [sel, setSel] = useState({ item_id: '', quantity: 1, special_notes: '' });
-  const [msg, setMsg] = useState('');
+  const { data, error, loading, reload } = useAsync(() => api.getOrders(), []);
+  const [msg, setMsg] = useState(null);
 
-  const add = () => { if (sel.item_id) { setItems([...items, { ...sel, item_id: +sel.item_id, quantity: +sel.quantity }]); setSel({ item_id: '', quantity: 1, special_notes: '' }); } };
-  const submit = async () => {
-    try { await api.createOrder({ ...f, customer_id: +f.customer_id, table_id: +f.table_id, items }); setMsg('Order created.'); setItems([]); orders.reload(); }
-    catch (e) { setMsg(`Rejected: ${e.message}`); }
-  };
-  const move = async (id, status) => {
-    try { const r = await api.updateOrderStatus(id, status); setMsg(r.length ? `Order ${id} is now ${status}.` : 'Not allowed for your role.'); }
-    catch (e) { setMsg(`Rejected: ${e.message}`); }
-    orders.reload();
-  };
-  const name = (id) => menu.data?.find((m) => m.item_id === id)?.item_name;
+  async function move(order, status) {
+    setMsg(null);
+    try {
+      await api.updateOrderStatus(order[C.orderId], status);
+      reload();
+    } catch (e) {
+      setMsg(e.message);
+    }
+  }
 
-  return (<>
-    <h2>Orders</h2>
-    <fieldset><legend>New order</legend>
-      <div className="row">
-        <select value={f.customer_id} onChange={(e) => setF({ ...f, customer_id: e.target.value })}>
-          <option value="">Customer…</option>{cust.data?.map((c) => <option key={c.customer_id} value={c.customer_id}>{c.name}</option>)}</select>
-        <select value={f.table_id} onChange={(e) => setF({ ...f, table_id: e.target.value })}>
-          <option value="">Table…</option>{tables.data?.map((t) => <option key={t.table_id} value={t.table_id}>Table {t.table_number}{t.is_occupied ? ' (occupied)' : ''}</option>)}</select>
-        <select value={f.order_type} onChange={(e) => setF({ ...f, order_type: e.target.value })}>
-          {['Dine-In', 'Takeaway', 'Delivery'].map((t) => <option key={t}>{t}</option>)}</select>
-      </div>
-      <div className="row">
-        <select value={sel.item_id} onChange={(e) => setSel({ ...sel, item_id: e.target.value })}>
-          <option value="">Menu item…</option>{menu.data?.filter((m) => m.is_available).map((m) => <option key={m.item_id} value={m.item_id}>{m.item_name} ({m.price})</option>)}</select>
-        <input type="number" min="1" style={{ width: 70 }} value={sel.quantity} onChange={(e) => setSel({ ...sel, quantity: e.target.value })} />
-        <input placeholder="Notes" value={sel.special_notes} onChange={(e) => setSel({ ...sel, special_notes: e.target.value })} />
-        <button onClick={add}>Add item</button>
-      </div>
-      {items.length > 0 && <ul>{items.map((i, n) => <li key={n}>{i.quantity} × {name(i.item_id)} {i.special_notes && `– ${i.special_notes}`}</li>)}</ul>}
-      <button className="primary" disabled={!f.customer_id || !f.table_id || !items.length} onClick={submit}>Place order</button>
-    </fieldset>
-    {msg && <p className={msg.startsWith('Rejected') || msg.startsWith('Not') ? 'err' : 'good'}>{msg}</p>}
-    <Load res={orders}>{(d) => (<div className="scroll"><table>
-      <thead><tr><th>#</th><th>Customer</th><th>Table</th><th>Waiter</th><th>Type</th><th>Total</th><th>Status</th><th /></tr></thead>
-      <tbody>{d.map((o) => (<tr key={o.order_id}>
-        <td>{o.order_id}</td><td>{o.customer?.name}</td><td>{o.restaurant_table?.table_number}</td><td>{o.employee?.name}</td>
-        <td>{o.order_type}</td><td>{o.total_amount}</td><td><span className={`pill ${o.status}`}>{o.status}</span></td>
-        <td>{NEXT[o.status] && <button onClick={() => move(o.order_id, NEXT[o.status])}>→ {NEXT[o.status]}</button>}
-            {['Pending', 'Preparing'].includes(o.status) && <button onClick={() => move(o.order_id, 'Cancelled')}>Cancel</button>}</td>
-      </tr>))}</tbody></table></div>)}</Load>
-  </>);
+  const nextOf = (s) => STATUS_FLOW[STATUS_FLOW.indexOf(s) + 1];
+
+  return (
+    <>
+      <PageHead title="Orders"><button onClick={reload}>Refresh</button></PageHead>
+      <NewOrder onCreated={reload} />
+      <ErrorBox error={error} onRetry={reload} />
+      {msg && <p className="bad" role="alert">{msg}</p>}
+      {loading && <Loading />}
+      {data && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Order</th><th>Type</th><th>Table</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {data.map((o) => {
+                const s = o[C.orderStatus];
+                const next = nextOf(s);
+                return (
+                  <tr key={o[C.orderId]}>
+                    <td>{o[C.orderId]}</td>
+                    <td>{o[C.orderType]}</td>
+                    <td>{o[C.tableId] ?? ''}</td>
+                    <td>{money(o[C.orderTotal])}</td>
+                    <td><span className={`pill pill-${String(s).toLowerCase()}`}>{s}</span></td>
+                    <td className="row-actions">
+                      {next && <button onClick={() => move(o, next)}>Mark {next.toLowerCase()}</button>}
+                      {s !== 'Completed' && s !== CANCELLED && <button className="ghost" onClick={() => move(o, CANCELLED)}>Cancel</button>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!data.length && <p className="empty">No orders yet. Place one above.</p>}
+        </div>
+      )}
+    </>
+  );
 }
