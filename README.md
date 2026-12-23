@@ -1,47 +1,33 @@
-# Quetta Darbar — Information Security Project
+# Quetta Darbar Cafe: staff UI
 
-Semester project: secure the Quetta Darbar Cafe management database (Supabase / Postgres) and demonstrate before/after controls mapped to the course proposal.
+One React + Vite app that talks to either Supabase backend. Pages call `src/backends/index.js`, which picks `insecure.js` or `secure.js` from `VITE_MODE`.
 
-**Team:** Alishba Memon · Erina Bilal · Haram Shahzad · Maidah Tariq
+## Run locally
 
-## What this repo contains
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # then fill in URLs and anon keys
+npm run dev
+```
 
-| Path | Purpose |
-|------|---------|
-| `supabase/migrations/` | Baseline (deliberately insecure) + hardening migrations |
-| `supabase/seed.sql` | Dummy restaurant data |
-| `supabase/seed_secure.sql` | Auth users + role links for the secure project |
-| `tests/baseline_tests.sh` | Anonymous before/after attack checks |
-| `frontend/` | **Blank** — teammates build the UI here (see guide) |
-| `docs/` | Security report, frontend handoff, load instructions |
-| `evidence/` | Save `results_before.txt` / `results_after_*.txt` here |
-| `specification/` | Original planning files / PDFs (reference only) |
+Never commit `.env.local`. Never put `service_role` or the database password in a `VITE_` variable.
 
-## Two Supabase projects
+## Modes
 
-| Project | Migrations applied | Purpose |
-|---------|-------------------|---------|
-| **INSECURE** | baseline only + `seed.sql` | Show vulnerabilities; Attack Demo page |
-| **SECURE** | baseline + all `fix_*.sql` + `seed.sql` + `seed_secure.sql` | Hardened system with Auth/RLS |
+| Build | Env | Notes |
+|-------|-----|-------|
+| Insecure demo site | `VITE_MODE=insecure` plus the `*_INSECURE` pair | No login needed |
+| Secure app | `VITE_MODE=secure` plus the `*_SECURE` pair | Do NOT define the `*_INSECURE` variables on this deployment |
+| Presentation video | `VITE_ENABLE_SWITCH=true` plus both pairs | Adds a switch button in the banner |
 
-Do **not** put the database password or `service_role` key in git or in the frontend.
+## If your schema names differ
 
-## Quick start (frontend)
+Table and column names are guesses in one file: `src/schema.js`. Adjust them to match the SQL (lowercase Postgres names), including the `apply_discount` argument names under `RPC`.
 
-Read **`docs/TEAM_FRONTEND_GUIDE.md`**
+## Layout
 
-## Security write-up
-
-Full vulnerability list, fixes, and proposal principle mapping:  
-**`docs/SECURITY_CONTROLS_REPORT.md`**
-
-## Logins (secure project only)
-
-| Email | Role | Password |
-|-------|------|----------|
-| manager@quetta.app | manager | `quettadhabaforever67` |
-| cashier@quetta.app | cashier | `quettadhabaforever67` |
-| waiter@quetta.app | waiter | `quettadhabaforever67` |
-| kitchen@quetta.app | kitchen | `quettadhabaforever67` |
-
-Dummy accounts for the course project only.
+- `src/backends/common.js`: shared queries
+- `src/backends/insecure.js`, `secure.js`: same exports, different behaviour (Auth, roles, directory views)
+- `src/backends/attacks.js`: the 14 baseline attacks (C1 to C5, I1 to I9)
+- `src/pages/*`: one file per page
