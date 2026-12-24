@@ -50,7 +50,8 @@ export const getTables = () => selectAll(T.tables);
 export const getOrders = () => selectAll(T.orders);
 // Waiters get names only through the directory view, never raw phone numbers.
 export const getCustomers = () => selectAll(role === 'waiter' ? T.customerDir : T.customers);
-export const getStaff = () => selectAll(T.employee);
+// Public roster only: name, role, shift. Salary and contact details stay in manager-only tables.
+export const getStaff = () => selectAll(T.staffDir);
 export const getCompensation = () => selectAll(T.compensation); // manager only
 export const getPayments = () => selectAll(T.payments);
 export const createOrder = createOrderCommon;

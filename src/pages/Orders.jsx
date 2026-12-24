@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import api from '../backends';
+import { useAuth } from '../auth.jsx';
 import { useAsync, labelOf, money } from '../hooks';
 import { Loading, ErrorBox, PageHead } from '../components/Status';
 import { C, T, ORDER_TYPES, STATUS_FLOW, CANCELLED } from '../schema';
 import { selectAll } from '../backends/common';
 import { Dish } from '../food';
 
-function NewOrder({ onCreated }) {
+function NewOrder({ onCreated, needStaff }) {
   const menu = useAsync(() => api.getMenu(), []);
   const customers = useAsync(() => api.getCustomers().catch(() => []), []);
   const tables = useAsync(() => api.getTables(), []);
+  const staff = useAsync(() => (needStaff ? api.getStaff() : Promise.resolve([])), [needStaff]);
   const [customerId, setCustomerId] = useState('');
   const [tableId, setTableId] = useState(() => sessionStorage.getItem('table') || '');
+  const [employeeId, setEmployeeId] = useState('');
   const [type, setType] = useState(ORDER_TYPES[0]);
   const [lines, setLines] = useState(() => JSON.parse(sessionStorage.getItem('cart') || '[]'));
   useEffect(() => sessionStorage.setItem('cart', JSON.stringify(lines)), [lines]);
@@ -33,8 +36,9 @@ function NewOrder({ onCreated }) {
     setMsg(null);
     try {
       const order = await api.createOrder({
-        customer_id: customerId || null,
-        table_id: tableId || null,
+        customer_id: customerId,
+        table_id: tableId,
+        employee_id: needStaff ? employeeId : undefined,
         order_type: type,
         items: lines.map((l) => ({ ...l, item_id: isNaN(l.item_id) ? l.item_id : Number(l.item_id) })),
       });
@@ -54,21 +58,31 @@ function NewOrder({ onCreated }) {
       <summary>New order</summary>
       <form onSubmit={submit} className="form-grid">
         <label>Customer
-          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-            <option value="">Walk-in</option>
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+            <option value="">Choose a customer</option>
             {(customers.data || []).map((c, i) => (
               <option key={i} value={c[C.customerId]}>{labelOf(c, C.customerId)}</option>
             ))}
           </select>
         </label>
         <label>Table
-          <select value={tableId} onChange={(e) => setTableId(e.target.value)}>
-            <option value="">No table</option>
+          <select value={tableId} onChange={(e) => setTableId(e.target.value)} required>
+            <option value="">Choose a table</option>
             {(tables.data || []).map((t, i) => (
               <option key={i} value={t[C.tableId]}>{labelOf(t, C.tableId) || `Table ${t[C.tableId]}`}</option>
             ))}
           </select>
         </label>
+        {needStaff && (
+          <label>Staff
+            <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required>
+              <option value="">Choose staff</option>
+              {(staff.data || []).map((s, i) => (
+                <option key={i} value={s[C.employeeId]}>{labelOf(s, C.employeeId)}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>Order type
           <select value={type} onChange={(e) => setType(e.target.value)}>
             {ORDER_TYPES.map((t) => <option key={t}>{t}</option>)}
@@ -105,7 +119,7 @@ function NewOrder({ onCreated }) {
 
         <div className="form-foot">
           <span className="total">Total {money(total)}</span>
-          <button type="submit" className="primary" disabled={busy || !lines.length}>{busy ? 'Saving...' : 'Place order'}</button>
+          <button type="submit" className="primary" disabled={busy || !lines.length || !customerId || !tableId || (needStaff && !employeeId)}>{busy ? 'Saving...' : 'Place order'}</button>
         </div>
         {msg && <p className={msg.ok ? 'ok' : 'bad'} role="status">{msg.text}</p>}
       </form>
@@ -114,6 +128,8 @@ function NewOrder({ onCreated }) {
 }
 
 export default function Orders() {
+  const { mode, role } = useAuth();
+  const canPlace = mode !== 'secure' || role === 'waiter' || role === 'manager';
   const { data, error, loading, reload } = useAsync(() => api.getOrders(), []);
   const [msg, setMsg] = useState(null);
   const [filter, setFilter] = useState('All');
@@ -135,7 +151,7 @@ export default function Orders() {
   return (
     <>
       <PageHead title="Orders"><button onClick={reload}>Refresh</button></PageHead>
-      <NewOrder onCreated={reload} />
+      {canPlace && <NewOrder onCreated={reload} needStaff={mode !== 'secure'} />}
       <ErrorBox error={error} onRetry={reload} />
       {msg && <p className="bad" role="alert">{msg}</p>}
       {loading && <Loading />}
@@ -167,7 +183,7 @@ export default function Orders() {
           );
         })}
       </div>
-      {data && !data.length && <p>No orders yet. Place one above.</p>}
+      {data && !data.length && <p>{canPlace ? 'No orders yet. Place one above.' : 'No orders yet.'}</p>}
     </>
   );
 }

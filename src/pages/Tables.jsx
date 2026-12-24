@@ -24,10 +24,10 @@ export default function Tables() {
       <div className="tile-grid">
         {(data || []).map((t, i) => (
           <button disabled={busy(t)} onClick={() => { sessionStorage.setItem('table', t[C.tableId]); go('/orders'); }} key={t[C.tableId] ?? i} className={`tile ${busy(t) ? 'tile-busy' : 'tile-free'}`}>
-            <span className="seats" aria-hidden="true">{Array.from({ length: Math.min(t.capacity || 4, 8) }, (_, k) => <i key={k} />)}</span>
+            <span className="seats" aria-hidden="true">{Array.from({ length: Math.min(Number(t[C.seatingCapacity]) || 4, 8) }, (_, k) => <i key={k} />)}</span>
             <span className="tile-name">{labelOf(t, C.tableId) || `Table ${t[C.tableId]}`}</span>
             <span className="tile-state">{busy(t) ? 'Occupied' : 'Free, tap to order'}</span>
-            {t.capacity != null && <span className="muted small">Seats {t.capacity}</span>}
+            {t[C.seatingCapacity] != null && <span className="muted small">Seats {t[C.seatingCapacity]}</span>}
           </button>
         ))}
       </div>

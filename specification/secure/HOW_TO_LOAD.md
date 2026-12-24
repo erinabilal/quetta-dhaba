@@ -13,15 +13,16 @@ Keep the **insecure** project untouched. Create a **new** project, e.g. `quetta-
 | 3 | `20260110000000_fix_roles_rls.sql` | Roles, salary/contact split, real RLS |
 | 4 | `20260111000000_fix_integrity.sql` | Price/total/status/payment rules |
 | 5 | `20260112000000_fix_audit_crypto.sql` | Audit chain + crypto evidence tables |
-| 6 | `seed_secure.sql` | Auth users + `user_profile` links |
+| 6 | `20260113000000_fix_staff_directory.sql` | Staff roster view readable by every signed-in role |
+| 7 | `seed_secure.sql` | Auth users + `user_profile` links |
 
 ## Hosted Supabase (browser)
 
 1. [supabase.com](https://supabase.com) → New project → name it `quetta-darbar-SECURE` → save the DB password.
 2. **SQL Editor** → New query → paste file 1 → **Run**.
 3. New query → paste file 2 → **Run** (once only).
-4. Run files 3, 4, 5, then 6 the same way.
-5. If step 6 errors on `auth.users` / `auth.identities` (schema differs by plan/version):
+4. Run files 3, 4, 5, 6, then 7 the same way.
+5. If step 7 errors on `auth.users` / `auth.identities` (schema differs by plan/version):
    - Authentication → Users → Add user (email) for:
      - `manager@quetta.app`
      - `cashier@quetta.app`
@@ -60,7 +61,7 @@ Password for all: `quettadhabaforever67` (dummy / course only).
 
 ## Local Supabase (optional)
 
-Copy the baseline + these three `fix_*.sql` into `supabase/migrations/` in timestamp order, keep `seed.sql`, append `seed_secure.sql` to the seed or run it after `db reset`. Then:
+Copy the baseline + the `fix_*.sql` files into `supabase/migrations/` in timestamp order, keep `seed.sql`, append `seed_secure.sql` to the seed or run it after `db reset`. Then:
 
 ```bash
 npx supabase db reset

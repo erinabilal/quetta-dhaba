@@ -42,7 +42,7 @@ export default function AttackDemo() {
         <button className="primary" onClick={runAll} disabled={running !== null}>Run all</button>
       </PageHead>
       <p className="muted lead">
-        Each button replays one baseline test against the {MODE} backend using the public anon key. Attacks work on demo rows they create and remove.
+        Each button replays one baseline test against the {MODE} backend using the public anon key, even if a staff member is signed in. Attacks work on demo rows they create and remove.
       </p>
       {Object.keys(results).length > 0 && (
         <p className="tally" role="status">

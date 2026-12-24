@@ -1,11 +1,12 @@
 # Quetta Darbar Cafe: staff UI
 
+This folder is an older copy. Run and deploy the app from the repository root, using the root `README.md`.
+
 One React + Vite app that talks to either Supabase backend. Pages call `src/backends/index.js`, which picks `insecure.js` or `secure.js` from `VITE_MODE`.
 
 ## Run locally
 
 ```bash
-cd frontend
 npm install
 cp .env.example .env.local   # then fill in URLs and anon keys
 npm run dev

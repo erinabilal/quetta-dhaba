@@ -3,6 +3,7 @@ import api from '../backends';
 import { useAsync, money } from '../hooks';
 import DataTable from '../components/DataTable';
 import { Loading, ErrorBox, PageHead } from '../components/Status';
+import { MODE } from '../config';
 import { C, PAY_METHODS, CANCELLED } from '../schema';
 
 export default function Payments() {
@@ -15,9 +16,11 @@ export default function Payments() {
   const [busy, setBusy] = useState(false);
 
   const paid = new Set((payments.data || []).map((p) => String(p[C.orderId])));
-  const open = (orders.data || []).filter(
-    (o) => !paid.has(String(o[C.orderId])) && o[C.orderStatus] !== CANCELLED,
-  );
+  const open = (orders.data || []).filter((o) => {
+    if (paid.has(String(o[C.orderId])) || o[C.orderStatus] === CANCELLED) return false;
+    if (MODE === 'secure') return o[C.orderStatus] === 'Served' || o[C.orderStatus] === 'Completed';
+    return true;
+  });
 
   async function submit(e) {
     e.preventDefault();
@@ -52,7 +55,7 @@ export default function Payments() {
           </label>
           <label>Method
             <select value={method} onChange={(e) => setMethod(e.target.value)}>
-              {PAY_METHODS.map((m) => <option key={m}>{m}</option>)}
+              {PAY_METHODS.map((m) => <option key={m} value={m}>{m[0].toUpperCase() + m.slice(1)}</option>)}
             </select>
           </label>
           <label>Reference

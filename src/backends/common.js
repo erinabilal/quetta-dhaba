@@ -18,8 +18,10 @@ export async function selectAll(table, build) {
   return data ?? [];
 }
 
-export async function createOrderCommon({ customer_id, table_id, order_type, items }) {
+export async function createOrderCommon({ customer_id, table_id, employee_id, order_type, items }) {
   if (!items?.length) throw new Error('Add at least one item.');
+  if (!customer_id) throw new Error('Choose a customer.');
+  if (!table_id) throw new Error('Choose a table.');
   const menu = await selectAll(T.menu);
   const priceById = new Map(menu.map((m) => [m[C.itemId], Number(m[C.price])]));
   const lines = items.map((i) => ({
@@ -29,16 +31,19 @@ export async function createOrderCommon({ customer_id, table_id, order_type, ite
     [C.notes]: i.special_notes || null,
   }));
   const total = lines.reduce((s, l) => s + l[C.unitPrice] * l[C.quantity], 0);
+  const row = {
+    [C.customerId]: Number(customer_id),
+    [C.tableId]: Number(table_id),
+    [C.orderType]: order_type === 'Dine-in' ? 'Dine-In' : order_type,
+    [C.orderStatus]: STATUS_FLOW[0],
+    [C.orderTotal]: total,
+  };
+  // Secure inserts leave employee_id empty so the database trigger can stamp the signed-in staff member.
+  if (employee_id) row[C.employeeId] = Number(employee_id);
 
   const { data: order, error } = await db()
     .from(T.orders)
-    .insert({
-      [C.customerId]: customer_id || null,
-      [C.tableId]: table_id || null,
-      [C.orderType]: order_type,
-      [C.orderStatus]: STATUS_FLOW[0],
-      [C.orderTotal]: total,
-    })
+    .insert(row)
     .select()
     .single();
   if (error) throw error;
@@ -64,7 +69,7 @@ export async function createPaymentCommon({ order_id, method, reference }) {
     .insert({
       [C.orderId]: order_id,
       amount: order[C.orderTotal],
-      method,
+      method: String(method || '').toLowerCase(),
       reference: reference || null,
     })
     .select()

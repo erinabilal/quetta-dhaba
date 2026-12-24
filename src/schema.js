@@ -8,7 +8,7 @@ export const T = {
   orderItems: 'order_item',
   customers: 'customer',
   customerDir: 'customer_directory',
-  staffDir: 'staff_directory', // insecure only
+  staffDir: 'staff_directory',
   employee: 'employee',
   compensation: 'employee_compensation', // secure, manager
   employeePrivate: 'employee_private', // secure, manager
@@ -34,10 +34,12 @@ export const C = {
   salary: 'salary',
   phone: 'phone_number',
   address: 'address',
-  passwordHash: 'password_hash',
+  passwordHash: 'password_md5',
   role: 'role',
   username: 'username',
-  reportRevenue: 'total_revenue',
+  employeeId: 'employee_id',
+  reportRevenue: 'revenue',
+  seatingCapacity: 'seating_capacity',
 };
 
 export const RPC = {
@@ -46,7 +48,7 @@ export const RPC = {
   percentArg: 'p_percent',
 };
 
-export const ORDER_TYPES = ['Dine-in', 'Takeaway', 'Delivery'];
+export const ORDER_TYPES = ['Dine-In', 'Takeaway', 'Delivery'];
 export const STATUS_FLOW = ['Pending', 'Preparing', 'Served', 'Completed'];
 export const CANCELLED = 'Cancelled';
-export const PAY_METHODS = ['Cash', 'Card', 'Online'];
+export const PAY_METHODS = ['cash', 'card', 'online'];

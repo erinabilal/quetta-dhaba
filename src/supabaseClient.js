@@ -13,3 +13,17 @@ export const supabase =
         },
       })
     : null;
+
+// Separate client so the attack demo always uses the public anon key,
+// even when a staff member is signed in on the main client.
+export const supabaseAnon =
+  url && key
+    ? createClient(url, key, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          storageKey: `quetta-attack-${MODE}`,
+        },
+      })
+    : null;

@@ -5,11 +5,12 @@ One React + Vite app that talks to either Supabase backend. Pages call `src/back
 ## Run locally
 
 ```bash
-cd frontend
 npm install
 cp .env.example .env.local   # then fill in URLs and anon keys
 npm run dev
 ```
+
+The deployable app lives at the repo root. `frontend/` is an older copy and is not what Netlify serves.
 
 Never commit `.env.local`. Never put `service_role` or the database password in a `VITE_` variable.
 
@@ -21,9 +22,9 @@ Never commit `.env.local`. Never put `service_role` or the database password in 
 | Secure app | `VITE_MODE=secure` plus the `*_SECURE` pair | Do NOT define the `*_INSECURE` variables on this deployment |
 | Presentation video | `VITE_ENABLE_SWITCH=true` plus both pairs | Adds a switch button in the banner |
 
-## If your schema names differ
+## Schema names
 
-Table and column names are guesses in one file: `src/schema.js`. Adjust them to match the SQL (lowercase Postgres names), including the `apply_discount` argument names under `RPC`.
+Table and column names live in `src/schema.js` and match the SQL in `supabase/` (lowercase Postgres names), including the `apply_discount` argument names under `RPC`.
 
 ## Layout
 

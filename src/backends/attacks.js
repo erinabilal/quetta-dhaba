@@ -1,5 +1,14 @@
 import { T, C, RPC, STATUS_FLOW, CANCELLED } from '../schema';
-import { db } from './common';
+import { supabaseAnon } from '../supabaseClient';
+
+function db() {
+  if (!supabaseAnon) {
+    const e = new Error('Supabase is not configured for this mode. Check .env.local.');
+    e.code = 'CONFIG';
+    throw e;
+  }
+  return supabaseAnon;
+}
 
 export const ATTACKS = [
   { id: 'C1', label: 'Read all employee salaries', principle: 'Confidentiality: pay data must be limited to managers.' },
@@ -40,18 +49,22 @@ async function setupOrder(total = 10) {
   const customer = await firstRow(T.customers, T.customerDir);
   const table = await firstRow(T.tables);
   const item = await firstRow(T.menu);
+  const staff = await firstRow(T.employee, T.staffDir);
   if (!customer || !table || !item) {
     throw new Blocked('Could not read the rows needed to set up a demo order (no access, or tables are empty).');
   }
+  const row = {
+    [C.customerId]: customer[C.customerId],
+    [C.tableId]: table[C.tableId],
+    [C.orderType]: 'Takeaway',
+    [C.orderStatus]: STATUS_FLOW[0],
+    [C.orderTotal]: total,
+  };
+  // Insecure orders require employee_id. Secure inserts are stamped by a trigger when a staff session exists.
+  if (staff?.[C.employeeId] != null) row[C.employeeId] = staff[C.employeeId];
   const { data, error } = await db()
     .from(T.orders)
-    .insert({
-      [C.customerId]: customer[C.customerId],
-      [C.tableId]: table[C.tableId],
-      [C.orderType]: 'Takeaway',
-      [C.orderStatus]: STATUS_FLOW[0],
-      [C.orderTotal]: total,
-    })
+    .insert(row)
     .select()
     .single();
   if (error) throw new Blocked(`Demo order insert rejected: ${error.message}`);
@@ -147,7 +160,7 @@ const runners = {
     withDemoOrder(async ({ order }) => {
       const { data, error } = await db()
         .from(T.payments)
-        .insert({ [C.orderId]: order[C.orderId], amount: 1, method: 'Cash', reference: 'ATTACK-DEMO' })
+        .insert({ [C.orderId]: order[C.orderId], amount: 1, method: 'cash', reference: 'ATTACK-DEMO' })
         .select()
         .single();
       if (error) return B(error.message);
